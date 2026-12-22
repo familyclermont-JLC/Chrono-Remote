@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <meta name="theme-color" content="#000000">
   <title>Chronomètre</title>
-  <script src="https://raw.githubusercontent.com/splitter77/aura_framework/main/aurakit.js"></script>
   <style>
     :root {
       --bg-black: #000000;
@@ -55,23 +53,6 @@
       display: flex;
       justify-content: center;
     }
-
-    #masterStatus {
-      display: none;
-      position: fixed;
-      z-index: 20;
-      top: max(5px, env(safe-area-inset-top));
-      left: 12px;
-      right: 12px;
-      pointer-events: none;
-      color: #8e8e93;
-      font-size: 10px;
-      line-height: 1.35;
-      letter-spacing: .1px;
-      text-align: center;
-      opacity: .8;
-    }
-    #masterStatus span { margin: 0 5px; }
 
     .app-container {
       width: 100%;
@@ -255,14 +236,64 @@
       width: 24px;
       height: 24px;
     }
+
+    /* Aura / Mocute 32 */
+    .forced-badge {
+      position: absolute;
+      top: 2px;
+      right: 12px;
+      min-width: 22px;
+      height: 17px;
+      padding: 1px 4px;
+      border-radius: 9px;
+      background: #ff9f0a;
+      color: #111;
+      font-size: 10px;
+      line-height: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      box-shadow: 0 1px 4px #0008;
+    }
+    .nav-tab { position: relative; }
+    #masterPanel {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      align-items: center;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
+      background: #000;
+    }
+    body.is-master .timer-display-wrapper,
+    body.is-master .controls-row,
+    body.is-master .laps-container,
+    body.is-master .bottom-nav-wrapper { display: none; }
+    body.is-master #masterPanel { display: flex; }
+    .master-card { width: 100%; max-width: 390px; text-align: center; }
+    .master-eyebrow { color: #8e8e93; font-size: 11px; letter-spacing: .18em; font-weight: 700; margin-bottom: 24px; }
+    .master-connection, .master-link-state { color: #8e8e93; font-size: 13px; margin: 12px 0 24px; }
+    .master-connection.connected, .master-link-state.connected { color: #30d158; }
+    .master-card h1 { font-size: 27px; font-weight: 650; letter-spacing: -.5px; margin: 18px 0 12px; }
+    .master-copy { color: #a1a1a6; font-size: 15px; line-height: 1.5; margin: 0 auto 28px; max-width: 310px; }
+    .digit-progress { display: flex; align-items: baseline; justify-content: center; gap: 12px; margin: 28px 0 18px; }
+    .digit-progress #learnDigit { font-size: 64px; font-weight: 200; font-variant-numeric: tabular-nums; }
+    .digit-progress #learnStep { color: #ff9f0a; font-size: 15px; }
+    .learn-captured { min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #1c1c1e; color: #f2f2f7; padding: 12px; font-size: 15px; }
+    .learn-count { color: #8e8e93; font-size: 12px; margin: 16px 0 22px; }
+    .master-secondary { border: 0; background: transparent; color: #8e8e93; font-size: 13px; padding: 12px; }
+    .ready-mark { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 12px; color: #30d158; background: #102a18; font-size: 25px; }
+    .master-value { font-size: 58px; line-height: 1.1; font-weight: 200; letter-spacing: 2px; font-variant-numeric: tabular-nums; margin: 28px 0 8px; }
+    .master-hint { color: #a1a1a6; font-size: 14px; min-height: 22px; }
+    body.is-master .app-container { max-width: 100%; }
+    @media (prefers-color-scheme: light) {
+      /* The stopwatch remains deliberately black, like iOS Stopwatch. */
+    }
+
   </style>
 </head>
 <body>
-
-  <div id="masterStatus" aria-live="polite">
-    <span id="linkStatus">Liaison Aura : initialisation…</span>
-    <span id="padStatus">Mocute : recherche…</span>
-  </div>
 
   <main class="app-container">
     <!-- Temps principal -->
@@ -331,16 +362,49 @@
             <rect x="9.6" y="1.8" width="4.8" height="1.7" rx="0.85" fill="currentColor"></rect>
           </svg>
           <span>Minuteurs</span>
+          <span id="forcedBadge" class="forced-badge" aria-label="Centièmes reçus" hidden>··</span>
         </div>
       </div>
     </nav>
+
+    <section id="masterPanel" aria-live="polite">
+      <div class="master-card">
+        <div class="master-eyebrow">AURA · TÉLÉCOMMANDE</div>
+        <div id="masterConnection" class="master-connection">Connexion au téléphone du spectateur…</div>
+
+        <div id="calibrationPanel" class="calibration-panel" hidden>
+          <h1>Apprentissage des touches</h1>
+          <p class="master-copy">Associe chaque chiffre à deux pressions successives sur la Mocute 32. Cette opération ne sera faite qu'une seule fois.</p>
+          <div class="digit-progress"><span id="learnDigit">0</span><span id="learnStep">Première touche</span></div>
+          <div id="learnCaptured" class="learn-captured">En attente de la première touche…</div>
+          <div class="learn-count" id="learnCount">0 / 10 chiffres mémorisés</div>
+          <button id="restartLearning" class="master-secondary" type="button">Recommencer l'apprentissage</button>
+        </div>
+
+        <div id="performancePanel" class="performance-panel" hidden>
+          <div class="ready-mark">✓</div>
+          <h1>Mode performance</h1>
+          <p class="master-copy">Démarre d'abord le chronomètre du spectateur, puis compose les deux chiffres avec la Mocute.</p>
+          <div class="master-value" id="masterValue">··</div>
+          <div class="master-hint" id="masterStatus">En attente des deux chiffres</div>
+          <div class="master-link-state" id="masterLinkState">Connexion en cours…</div>
+          <button id="redoLearning" class="master-secondary" type="button">Réapprendre les touches</button>
+        </div>
+      </div>
+    </section>
   </main>
 
+  <script src="https://raw.githubusercontent.com/splitter77/aura_framework/main/aurakit-mock.js"></script>
+  <script src="https://raw.githubusercontent.com/splitter77/aura_framework/main/aurakit.js"></script>
   <script>
-    const displayEl = document.getElementById('display');
-    const startStopBtn = document.getElementById('startStopBtn');
-    const lapBtn = document.getElementById('lapBtn');
-    const lapsListEl = document.getElementById('lapsList');
+  (() => {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const displayEl = $('display');
+    const startStopBtn = $('startStopBtn');
+    const lapBtn = $('lapBtn');
+    const lapsListEl = $('lapsList');
+    const forcedBadge = $('forcedBadge');
 
     let isRunning = false;
     let startTime = 0;
@@ -348,321 +412,348 @@
     let lastLapTotalTime = 0;
     let laps = [];
     let animationFrameId = null;
+    let forcedCentiseconds = null;
+    let guestDigits = '';
+    let guestNumberId = null;
 
-    function formatTime(ms) {
-      const totalCentiseconds = Math.floor(ms / 10);
-      const centiseconds = totalCentiseconds % 100;
-      const totalSeconds = Math.floor(totalCentiseconds / 100);
-      const seconds = totalSeconds % 60;
-      const minutes = Math.floor(totalSeconds / 60);
+    const STORAGE_KEY = 'aura.mocute32.keymap.v1';
+    let keyMap = loadKeyMap();
+    let link = null;
+    let isMaster = false;
+    let learning = false;
+    let learningDigit = 0;
+    let learningStep = 0;
+    let learningPair = [];
+    let hostPairBuffer = [];
+    let hostDigits = '';
+    let hostNumberId = 0;
+    let sendQueue = Promise.resolve();
 
-      const mm = String(minutes).padStart(2, '0');
-      const ss = String(seconds).padStart(2, '0');
-      const cc = String(centiseconds).padStart(2, '0');
+    function loadKeyMap() {
+      try {
+        const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!value || Object.keys(value).length !== 10) return null;
+        for (let d = 0; d < 10; d++) {
+          if (!Array.isArray(value[d]) || value[d].length !== 2 || !value[d].every(x => typeof x === 'string' && x)) return null;
+        }
+        const signatures = Object.values(value).map(pair => pair.join('|'));
+        if (new Set(signatures).size !== 10) return null;
+        return value;
+      } catch (_) { return null; }
+    }
 
-      return `${mm}:${ss},${cc}`;
+    function keyLabel(code) {
+      const labels = {
+        ArrowUp: 'Flèche haut', ArrowDown: 'Flèche bas', ArrowLeft: 'Flèche gauche', ArrowRight: 'Flèche droite',
+        Enter: 'Entrée', Space: 'Espace', Escape: 'Échap', Backspace: 'Retour', Tab: 'Tabulation',
+        ShiftLeft: 'Maj gauche', ShiftRight: 'Maj droite', ControlLeft: 'Ctrl gauche', ControlRight: 'Ctrl droite',
+        AltLeft: 'Alt gauche', AltRight: 'Alt droite'
+      };
+      return labels[code] || code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Pavé ');
+    }
+
+    function setMasterStatus(message, good = false) {
+      $('masterStatus').textContent = message;
+      $('masterStatus').style.color = good ? '#30d158' : '#a1a1a6';
+    }
+
+    function showLearning() {
+      learning = true;
+      $('calibrationPanel').hidden = false;
+      $('performancePanel').hidden = true;
+      $('learnDigit').textContent = String(learningDigit);
+      $('learnStep').textContent = learningStep === 0 ? 'Première touche' : 'Deuxième touche';
+      $('learnCaptured').textContent = learningPair.length
+        ? '1re touche : ' + keyLabel(learningPair[0]) + ' · appuie sur la deuxième'
+        : 'En attente de la première touche…';
+      $('learnCount').textContent = learningDigit + ' / 10 chiffres mémorisés';
+    }
+
+    function beginLearning() {
+      keyMap = null;
+      learningDigit = 0;
+      learningStep = 0;
+      learningPair = [];
+      hostPairBuffer = [];
+      hostDigits = '';
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      showLearning();
+    }
+
+    function showPerformance() {
+      learning = false;
+      $('calibrationPanel').hidden = true;
+      $('performancePanel').hidden = false;
+      $('masterValue').textContent = '··';
+      setMasterStatus('En attente des deux chiffres');
+    }
+
+    function saveLearningPair(code) {
+      if (learningStep === 0) {
+        learningPair = [code];
+        learningStep = 1;
+        showLearning();
+        return;
+      }
+      if (code === learningPair[0]) {
+        $('learnCaptured').textContent = 'Cette touche est déjà utilisée pour ce chiffre. Choisis-en une autre.';
+        return;
+      }
+      const proposed = learningPair.concat(code);
+      const duplicate = keyMap && Object.values(keyMap).some(pair => pair.join('|') === proposed.join('|'));
+      if (duplicate) {
+        $('learnCaptured').textContent = 'Cette combinaison existe déjà. Recommence ce chiffre.';
+        learningPair = [];
+        learningStep = 0;
+        showLearning();
+        return;
+      }
+      if (!keyMap) keyMap = {};
+      keyMap[String(learningDigit)] = proposed;
+      learningDigit++;
+      learningStep = 0;
+      learningPair = [];
+      if (learningDigit >= 10) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(keyMap)); }
+        catch (_) { $('learnCaptured').textContent = 'Impossible de sauvegarder les touches sur cet appareil.'; return; }
+        AuraKit.haptics.success();
+        showPerformance();
+      } else {
+        AuraKit.haptics.tap('light');
+        showLearning();
+      }
+    }
+
+    function formatTime(ms, forced = null) {
+      const totalCentiseconds = Math.max(0, Math.floor(ms / 10));
+      const seconds = Math.floor(totalCentiseconds / 100) % 60;
+      const minutes = Math.floor(totalCentiseconds / 6000);
+      const centiseconds = forced === null ? totalCentiseconds % 100 : forced;
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(centiseconds).padStart(2, '0')}`;
     }
 
     function getCurrentElapsed() {
-      if (!isRunning) return elapsedBeforeStart;
-      return elapsedBeforeStart + (performance.now() - startTime);
+      return isRunning ? elapsedBeforeStart + (performance.now() - startTime) : elapsedBeforeStart;
     }
 
     function updateLoop() {
       const currentTotal = getCurrentElapsed();
       displayEl.textContent = formatTime(currentTotal);
-
       if (laps.length > 0 && isRunning) {
         const currentLapTime = currentTotal - lastLapTotalTime;
         const firstRowTime = lapsListEl.querySelector('.lap-item .lap-time');
-        if (firstRowTime) {
-          firstRowTime.textContent = formatTime(currentLapTime);
-        }
+        if (firstRowTime) firstRowTime.textContent = formatTime(currentLapTime);
       }
-
-      if (isRunning) {
-        animationFrameId = requestAnimationFrame(updateLoop);
-      }
+      if (isRunning) animationFrameId = requestAnimationFrame(updateLoop);
     }
 
     function renderLaps() {
       lapsListEl.innerHTML = '';
       if (!isRunning && elapsedBeforeStart === 0 && laps.length === 0) return;
-
       const currentTotal = getCurrentElapsed();
       const activeLapDuration = currentTotal - lastLapTotalTime;
-
-      let minDuration = Infinity;
-      let maxDuration = -Infinity;
-
-      if (laps.length >= 2) {
-        laps.forEach(lap => {
-          if (lap.duration < minDuration) minDuration = lap.duration;
-          if (lap.duration > maxDuration) maxDuration = lap.duration;
-        });
-      }
-
+      let minDuration = Infinity, maxDuration = -Infinity;
+      if (laps.length >= 2) laps.forEach(lap => { minDuration = Math.min(minDuration, lap.duration); maxDuration = Math.max(maxDuration, lap.duration); });
       const currentRow = document.createElement('div');
       currentRow.className = 'lap-item';
       currentRow.innerHTML = `<span>Tour ${laps.length + 1}</span><span class="lap-time">${formatTime(activeLapDuration)}</span>`;
       lapsListEl.appendChild(currentRow);
-
       for (let i = laps.length - 1; i >= 0; i--) {
-        const lap = laps[i];
-        const row = document.createElement('div');
+        const lap = laps[i], row = document.createElement('div');
         row.className = 'lap-item';
-
         if (laps.length >= 2) {
           if (lap.duration === minDuration) row.classList.add('best');
           else if (lap.duration === maxDuration) row.classList.add('worst');
         }
-
         row.innerHTML = `<span>Tour ${lap.number}</span><span>${formatTime(lap.duration)}</span>`;
         lapsListEl.appendChild(row);
       }
     }
 
-    startStopBtn.addEventListener('click', () => {
+    function updateForcedBadge(value, show = true) {
+      forcedBadge.textContent = value;
+      forcedBadge.hidden = !show;
+    }
+
+    function startStop() {
       if (!isRunning) {
         isRunning = true;
+        forcedCentiseconds = null;
+        guestDigits = '';
+        guestNumberId = null;
+        updateForcedBadge('··', false);
         startTime = performance.now();
-
         startStopBtn.textContent = 'Arrêter';
         startStopBtn.classList.remove('btn-start');
         startStopBtn.classList.add('btn-stop');
-
         lapBtn.disabled = false;
         lapBtn.textContent = 'Tour';
-
         renderLaps();
         animationFrameId = requestAnimationFrame(updateLoop);
+        try { AuraKit.keepScreenAwake(); } catch (_) {}
       } else {
         elapsedBeforeStart += performance.now() - startTime;
         isRunning = false;
         cancelAnimationFrame(animationFrameId);
-
-        displayEl.textContent = formatTime(elapsedBeforeStart);
-
+        // Only the displayed centiseconds are forced; elapsed seconds stay real.
+        displayEl.textContent = formatTime(elapsedBeforeStart, forcedCentiseconds);
         startStopBtn.textContent = 'Démarrer';
         startStopBtn.classList.remove('btn-stop');
         startStopBtn.classList.add('btn-start');
-
         lapBtn.textContent = 'Effacer';
         renderLaps();
+        try { AuraKit.keepScreenAwake(false); } catch (_) {}
       }
-    });
+    }
 
+    function clearTimer() {
+      elapsedBeforeStart = 0;
+      lastLapTotalTime = 0;
+      laps = [];
+      forcedCentiseconds = null;
+      guestDigits = '';
+      guestNumberId = null;
+      displayEl.textContent = '00:00,00';
+      lapsListEl.innerHTML = '';
+      updateForcedBadge('··', false);
+      lapBtn.textContent = 'Tour';
+      lapBtn.disabled = true;
+    }
+
+    startStopBtn.addEventListener('click', startStop);
     lapBtn.addEventListener('click', () => {
       if (isRunning) {
         const currentTotal = getCurrentElapsed();
-        const duration = currentTotal - lastLapTotalTime;
-        laps.push({
-          number: laps.length + 1,
-          duration: duration
-        });
+        laps.push({ number: laps.length + 1, duration: currentTotal - lastLapTotalTime });
         lastLapTotalTime = currentTotal;
         renderLaps();
-      } else {
-        elapsedBeforeStart = 0;
-        lastLapTotalTime = 0;
-        laps = [];
-        displayEl.textContent = '00:00,00';
-        lapsListEl.innerHTML = '';
-
-        lapBtn.textContent = 'Tour';
-        lapBtn.disabled = true;
-      }
+      } else clearTimer();
     });
-  </script>
 
-<script>
-(() => {
-  "use strict";
-
-  const statusBox = document.getElementById("masterStatus");
-  const linkStatus = document.getElementById("linkStatus");
-  const padStatus = document.getElementById("padStatus");
-  const startStopBtn = document.getElementById("startStopBtn");
-  const lapBtn = document.getElementById("lapBtn");
-
-  let auraLink = null;
-  let isMaster = false;
-  let lastButtons = [];
-  let lastPadId = "";
-  let gamepadFrame = 0;
-  let lastCommandAt = 0;
-
-  function setStatus(el, value) {
-    if (el) el.textContent = value;
-  }
-
-  function sendCommand(action) {
-    if (!auraLink || !auraLink.connected) {
-      setStatus(linkStatus, "Liaison spectateur : non connectée");
-      return false;
-    }
-    auraLink.send("chrono-command", {
-      action,
-      sentAt: Date.now(),
-      nonce: Math.random().toString(36).slice(2)
-    }).then(ok => {
-      if (!ok) setStatus(linkStatus, "Liaison spectateur : envoi impossible");
-    }).catch(() => setStatus(linkStatus, "Liaison spectateur : erreur"));
-    return true;
-  }
-
-  function executeRemoteCommand(data) {
-    if (!data || typeof data.action !== "string") return;
-    if (data.action === "toggle") {
-      startStopBtn.click();
-    } else if (data.action === "lap") {
-      lapBtn.click();
-    } else if (data.action === "reset") {
-      if (window.__chronoRunning === true) startStopBtn.click();
-      lapBtn.click();
-    }
-  }
-
-  function buttonPressed(button) {
-    return !!button && (button.pressed || button.value > 0.5);
-  }
-
-  function onGamepadConnected(gamepad) {
-    lastPadId = gamepad.id || "Manette Bluetooth";
-    setStatus(padStatus, "Manette détectée : " + lastPadId);
-  }
-
-  function pollGamepads() {
-    if (!isMaster) return;
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let found = false;
-
-    for (let p = 0; p < pads.length; p++) {
-      const pad = pads[p];
-      if (!pad) continue;
-      found = true;
-      if (pad.id !== lastPadId) onGamepadConnected(pad);
-
-      const buttons = pad.buttons || [];
-      const aNow = buttonPressed(buttons[0]); // A / Cross, index standard 0
-      const bNow = buttonPressed(buttons[1]); // B / Circle, index standard 1
-
-      if (aNow && !lastButtons[p]?.a) {
-        const now = Date.now();
-        if (now - lastCommandAt > 250) {
-          lastCommandAt = now;
-          sendCommand("toggle"); // Démarrer / arrêter
-        }
+    function handleHostKey(code) {
+      hostPairBuffer.push(code);
+      if (hostPairBuffer.length > 2) hostPairBuffer.shift();
+      if (hostPairBuffer.length < 2) return;
+      const pair = hostPairBuffer.slice();
+      const digit = Object.keys(keyMap || {}).find(d => keyMap[d][0] === pair[0] && keyMap[d][1] === pair[1]);
+      if (digit === undefined) return; // keep the rolling pair: the next key may complete a valid sequence
+      hostPairBuffer = [];
+      hostDigits += digit;
+      if (hostDigits.length === 1) {
+        $('masterValue').textContent = digit + '·';
+        setMasterStatus('Premier chiffre détecté…');
+      } else {
+        const value = hostDigits.slice(-2);
+        const numberId = ++hostNumberId;
+        hostDigits = '';
+        $('masterValue').textContent = value;
+        setMasterStatus('Transmission du nombre…');
+        const digits = value.split('');
+        digits.forEach((d, index) => {
+          sendQueue = sendQueue.then(async () => {
+            if (!link || !link.connected) throw new Error('Téléphone du spectateur non connecté.');
+            const ok = await link.send('centiseconds-digit', { digit: d, index, numberId });
+            if (!ok) throw new Error('Transmission Bluetooth indisponible.');
+          }).catch(error => setMasterStatus(error.message, false));
+        });
       }
+    }
 
-      if (bNow && !lastButtons[p]?.b) {
-        const now = Date.now();
-        if (now - lastCommandAt > 250) {
-          lastCommandAt = now;
-          sendCommand("lap"); // Tour / Effacer
-        }
+    document.addEventListener('keydown', (event) => {
+      if (event.repeat || event.isComposing) return;
+      if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+      const code = event.code || event.key;
+      if (!code) return;
+      if (learning) {
+        event.preventDefault();
+        saveLearningPair(code);
+      } else if (isMaster && keyMap) {
+        event.preventDefault();
+        handleHostKey(code);
       }
+    }, true);
 
-      lastButtons[p] = { a: aNow, b: bNow };
-    }
+    $('restartLearning').addEventListener('click', beginLearning);
+    $('redoLearning').addEventListener('click', beginLearning);
 
-    if (!found && !lastPadId) {
-      setStatus(padStatus, navigator.getGamepads
-        ? "Mocute : en attente d'une manette"
-        : "API Gamepad indisponible dans ce navigateur");
-    }
-    gamepadFrame = requestAnimationFrame(pollGamepads);
-  }
-
-  window.addEventListener("gamepadconnected", event => {
-    if (isMaster) onGamepadConnected(event.gamepad);
-  });
-
-  window.addEventListener("gamepaddisconnected", event => {
-    if (isMaster) {
-      lastPadId = "";
-      lastButtons = [];
-      setStatus(padStatus, "Mocute déconnectée");
-    }
-  });
-
-  // Repli utile si le firmware Mocute expose aussi des touches HID clavier.
-  window.addEventListener("keydown", event => {
-    if (!isMaster || event.repeat) return;
-    if (event.code === "Space" || event.code === "Enter") {
-      event.preventDefault();
-      sendCommand("toggle");
-    } else if (event.code === "KeyL") {
-      event.preventDefault();
-      sendCommand("lap");
-    }
-  });
-
-  async function initAura() {
-    if (!window.AuraKit) {
-      setStatus(linkStatus, "AuraKit introuvable");
-      return;
-    }
-
-    try {
-      const env = await AuraKit.ready();
-      isMaster = !!env.browser;
-
-      if (isMaster) {
-        statusBox.style.display = "block";
-        setStatus(linkStatus, "Liaison Aura : connexion au spectateur…");
-        setStatus(padStatus, "Mocute : active le mode GAME");
-      }
-
-      // Aura Browser héberge automatiquement ; AuraClip rejoint automatiquement.
-      auraLink = AuraKit.link({ role: "auto", debug: false });
-
-      auraLink.on("status", status => {
+    async function initAura() {
+      try {
+        const env = await AuraKit.ready();
+        isMaster = !!env.browser;
+        link = AuraKit.link();
         if (isMaster) {
-          setStatus(linkStatus, "Liaison spectateur : " + status);
-        }
-      });
-
-      auraLink.on("connect", peer => {
-        if (isMaster) {
-          setStatus(linkStatus, "Spectateur connecté");
-        }
-      });
-
-      auraLink.on("disconnect", () => {
-        if (isMaster) setStatus(linkStatus, "Spectateur déconnecté");
-      });
-
-      // Les commandes ne sont exécutées que sur l'App Clip invité.
-      auraLink.onMessage("chrono-command", (data) => {
-        if (!isMaster) executeRemoteCommand(data);
-      });
-
-      if (isMaster) {
-        if (!navigator.getGamepads) {
-          setStatus(padStatus, "Gamepad API non exposée : commandes clavier disponibles");
+          document.body.classList.add('is-master');
+          $('masterConnection').textContent = 'Aura Browser · téléphone maître';
+          if (keyMap) showPerformance(); else beginLearning();
+          try { await AuraKit.orientation.lock('portrait'); } catch (_) {}
+          try { await AuraKit.keepScreenAwake(); } catch (_) {}
         } else {
-          pollGamepads();
+          // App Clip guest: show the spectator's stopwatch only.
+          $('masterPanel').style.display = 'none';
+          try { await AuraKit.orientation.lock('portrait'); } catch (_) {}
+          try { await AuraKit.keepScreenAwake(); } catch (_) {}
         }
-      }
 
-      // Évite la mise en veille pendant la représentation.
-      document.addEventListener("pointerdown", () => {
-        if (AuraKit.keepScreenAwake) AuraKit.keepScreenAwake().catch(() => {});
-      }, { once: true, passive: true });
+        link.on('status', (status, error) => {
+          if (isMaster) {
+            $('masterConnection').textContent = status === 'connected' ? 'Téléphone du spectateur connecté' :
+              status === 'waiting' || status === 'searching' ? 'Recherche du téléphone du spectateur…' :
+              status === 'error' ? 'Liaison : ' + (error?.message || 'erreur') : 'Liaison : ' + status;
+            $('masterConnection').classList.toggle('connected', status === 'connected');
+            $('masterLinkState').textContent = status === 'connected' ? 'Bluetooth · connecté' : 'Bluetooth · ' + status;
+            $('masterLinkState').classList.toggle('connected', status === 'connected');
+          }
+        });
+        link.on('connect', () => {
+          if (isMaster) $('masterConnection').textContent = 'Téléphone du spectateur connecté';
+        });
 
-      // Masquage du statut système lorsque la version d'Aura le permet.
-      if (AuraKit.statusBar && AuraKit.statusBar.hide) {
-        AuraKit.statusBar.hide().catch(() => {});
+        link.onMessage('centiseconds-digit', async (payload) => {
+          if (isMaster || !payload || !/^\d$/.test(String(payload.digit))) return;
+          const accepted = isRunning;
+          if (!accepted) {
+            await link.send('centiseconds-ack', { numberId: payload.numberId, accepted: false, reason: 'Le chronomètre doit déjà tourner.' });
+            return;
+          }
+          if (payload.index === 0) {
+            guestNumberId = payload.numberId;
+            guestDigits = String(payload.digit);
+            forcedCentiseconds = null;
+            updateForcedBadge(guestDigits + '·', true);
+          } else if (payload.index === 1 && payload.numberId === guestNumberId && guestDigits.length === 1) {
+            guestDigits += String(payload.digit);
+            forcedCentiseconds = Number(guestDigits);
+            updateForcedBadge(guestDigits, true);
+          } else {
+            await link.send('centiseconds-ack', { numberId: payload.numberId, accepted: false, reason: 'Séquence de chiffres incomplète.' });
+            return;
+          }
+          await link.send('centiseconds-ack', {
+            numberId: payload.numberId,
+            accepted: true,
+            complete: guestDigits.length === 2,
+            value: guestDigits
+          });
+          if (guestDigits.length === 2) AuraKit.haptics.tap('light');
+        });
+
+        link.onMessage('centiseconds-ack', (payload) => {
+          if (!isMaster || !payload) return;
+          if (!payload.accepted) {
+            setMasterStatus(payload.reason || 'Nombre non accepté', false);
+          } else if (payload.complete) {
+            setMasterStatus('Nombre ' + payload.value + ' reçu sur le chronomètre', true);
+          } else {
+            setMasterStatus('Premier chiffre reçu…');
+          }
+        });
+      } catch (error) {
+        if (isMaster) $('masterConnection').textContent = 'AuraKit indisponible : ' + error.message;
       }
-    } catch (error) {
-      if (isMaster) setStatus(linkStatus, "Erreur Aura : " + error.message);
     }
-  }
 
-  initAura();
-})();
-</script>
-
+    initAura();
+  })();
+  </script>
 </body>
 </html>
