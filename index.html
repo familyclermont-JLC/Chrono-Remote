@@ -366,7 +366,7 @@
       <label for="deviceRole">Rôle de cet iPhone</label>
       <select id="deviceRole"><option value="performer">Téléphone du magicien</option><option value="spectator">Téléphone du spectateur</option></select>
       <div id="performerSettings">
-        <p>Associe chaque chiffre à deux pressions successives sur les touches de la Mocute 32. Appuie sur un chiffre ci-dessous, puis presse les deux touches sur la télécommande.</p>
+        <p>Associe chaque chiffre à une séquence de quatre caractères (quatre pressions successives) envoyés par la Mocute 32. Appuie sur un chiffre ci-dessous, puis saisis les quatre caractères sur la télécommande.</p>
         <div class="digit-grid" id="digitGrid" aria-label="Configuration des chiffres"></div>
         <div class="status" id="learningStatus">Sélectionne un chiffre pour commencer l’apprentissage.</div>
         <p class="hint">Les séquences sont enregistrées automatiquement sur cet iPhone. Tu peux modifier un chiffre à tout moment.</p>
@@ -437,7 +437,7 @@
       performerSettings.style.display=roleSelect.value==='performer'?'block':'none';
       spectatorSettings.style.display=roleSelect.value==='spectator'?'block':'none';
       renderDigitGrid();
-      const count=Object.keys(keyMap).filter(d=>Array.isArray(keyMap[d])&&keyMap[d].length===2).length;
+      const count=Object.keys(keyMap).filter(d=>Array.isArray(keyMap[d])&&keyMap[d].length===4).length;
       if(captureDigit===null) learningStatus.textContent=count===10?'Mocute 32 configurée : 10 chiffres mémorisés.':'Configuration : '+count+'/10 chiffres mémorisés. Sélectionne un chiffre.';
     }
     function openSettings(){overlay.style.display='flex';overlay.setAttribute('aria-hidden','false');setRoleUI();}
@@ -449,9 +449,9 @@
       for(let d=0;d<=9;d++){
         const pair=keyMap[String(d)];
         const btn=document.createElement('button');
-        btn.type='button'; btn.className='digit-key'+(captureDigit===d?' waiting':'')+(Array.isArray(pair)&&pair.length===2?' saved':'');
+        btn.type='button'; btn.className='digit-key'+(captureDigit===d?' waiting':'')+(Array.isArray(pair)&&pair.length===4?' saved':'');
         const number=document.createElement('span'); number.textContent=String(d);
-        const detail=document.createElement('small'); detail.textContent=(Array.isArray(pair)&&pair.length===2)?pair.join(' → '):'Non défini';
+        const detail=document.createElement('small'); detail.textContent=(Array.isArray(pair)&&pair.length===4)?pair.join(' → '):'Non défini';
         btn.append(number,detail);
         btn.addEventListener('click',()=>selectDigitForCapture(d));
         grid.appendChild(btn);
@@ -460,7 +460,7 @@
     function selectDigitForCapture(d){
       captureDigit=d;captureKeys=[];keySequence=[];
       if(keySequenceTimer)clearTimeout(keySequenceTimer);
-      learningStatus.textContent='Chiffre '+d+' : appuie maintenant sur la première touche de la Mocute 32.';
+      learningStatus.textContent='Chiffre '+d+' : saisis les 4 caractères de ta séquence Mocute 32.';
       renderDigitGrid();
     }
 
@@ -492,32 +492,35 @@
     function handleLearningKey(k){
       if(captureDigit===null)return false;
       captureKeys.push(k);
-      if(captureKeys.length===1){
-        learningStatus.textContent='Chiffre '+captureDigit+' : première touche « '+k+' » reçue. Appuie sur la deuxième touche.';
+      if(captureKeys.length<4){
+        learningStatus.textContent='Chiffre '+captureDigit+' : « '+captureKeys.join('')+' » — '+captureKeys.length+'/4 caractères reçus.';
         return true;
       }
       const digit=captureDigit;
-      keyMap[String(digit)]=captureKeys.slice(0,2);
+      keyMap[String(digit)]=captureKeys.slice(0,4);
       saveKeyMap();
       captureDigit=null;captureKeys=[];
       renderDigitGrid();
-      const count=Object.keys(keyMap).filter(d=>Array.isArray(keyMap[d])&&keyMap[d].length===2).length;
-      learningStatus.textContent='Chiffre '+digit+' mémorisé : '+keyMap[String(digit)].join(' → ')+'. '+count+'/10 chiffres configurés. Sélectionne le chiffre suivant.';
+      const count=Object.keys(keyMap).filter(d=>Array.isArray(keyMap[d])&&keyMap[d].length===4).length;
+      learningStatus.textContent='Chiffre '+digit+' mémorisé : '+keyMap[String(digit)].join('')+'. '+count+'/10 chiffres configurés. Sélectionne le chiffre suivant.';
       return true;
     }
     function detectDigitFromSequence(k){
       const now=Date.now();
       if(keySequenceTimer)clearTimeout(keySequenceTimer);
       keySequence.push({key:k,time:now});
-      if(keySequence.length>2)keySequence=keySequence.slice(-2);
-      keySequenceTimer=setTimeout(()=>{keySequence=[];},850);
-      if(keySequence.length===2){
-        const a=keySequence[0].key,b=keySequence[1].key;
-        for(const [digit,pair] of Object.entries(keyMap)){
-          if(Array.isArray(pair)&&pair.length===2&&pair[0]===a&&pair[1]===b){
+      if(keySequence.length>4)keySequence=keySequence.slice(-4);
+      keySequenceTimer=setTimeout(()=>{keySequence=[];},1800);
+      if(keySequence.length===4){
+        const sequence=keySequence.map(item=>item.key);
+        for(const [digit,code] of Object.entries(keyMap)){
+          if(Array.isArray(code)&&code.length===4&&code.every((part,index)=>part===sequence[index])){
             keySequence=[];clearTimeout(keySequenceTimer);return digit;
           }
         }
+        // Si les quatre derniers caractères ne correspondent à aucun chiffre,
+        // on conserve les trois derniers pour permettre un nouvel alignement.
+        keySequence=keySequence.slice(-3);
       }
       return null;
     }
