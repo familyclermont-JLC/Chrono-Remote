@@ -274,6 +274,12 @@
     .settings-panel .status{min-height:42px;padding:11px;border-radius:10px;background:rgba(128,128,128,.15);font-size:14px;line-height:1.4;margin:12px 0}
     .settings-panel .close-settings{background:transparent;border:1px solid #777;margin-top:12px}
     .setup-role{display:flex;gap:8px}.setup-role button{flex:1}
+    .digit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0 8px}
+    .digit-key{min-height:62px!important;margin:0!important;padding:8px 4px!important;border:1px solid rgba(128,128,128,.25)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:21px!important;font-weight:600}
+    .digit-key small{font-size:9px;font-weight:400;opacity:.72;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .digit-key.waiting{background:#0a84ff!important;color:#fff!important;border-color:#0a84ff!important}
+    .digit-key.saved{border-color:#30d158!important}
+    .settings-panel .hint{font-size:12px;margin:5px 0 10px;color:#999}
 
   </style>
 </head>
@@ -360,8 +366,10 @@
       <label for="deviceRole">Rôle de cet iPhone</label>
       <select id="deviceRole"><option value="performer">Téléphone du magicien</option><option value="spectator">Téléphone du spectateur</option></select>
       <div id="performerSettings">
-        <div class="status" id="learningStatus">Télécommande : apprentissage non effectué.</div>
-        <button class="primary" id="learnButton">Apprendre / réapprendre la Mocute 32</button>
+        <p>Associe chaque chiffre à deux pressions successives sur les touches de la Mocute 32. Appuie sur un chiffre ci-dessous, puis presse les deux touches sur la télécommande.</p>
+        <div class="digit-grid" id="digitGrid" aria-label="Configuration des chiffres"></div>
+        <div class="status" id="learningStatus">Sélectionne un chiffre pour commencer l’apprentissage.</div>
+        <p class="hint">Les séquences sont enregistrées automatiquement sur cet iPhone. Tu peux modifier un chiffre à tout moment.</p>
         <button id="testSendButton">Envoyer 17 (test)</button>
       </div>
       <div id="spectatorSettings" style="display:none">
@@ -391,7 +399,7 @@
     let link = null;
     let role = localStorage.getItem('chronoAuraRole') || '';
     let keyMap = loadKeyMap();
-    let learningDigit = null, learningKeys = [], keySequence = [], keySequenceTimer = null;
+    let captureDigit = null, captureKeys = [], keySequence = [], keySequenceTimer = null;
     let enteredDigits = [];
     let titleHoldTimer = null, titleHoldTriggered = false;
 
@@ -428,11 +436,33 @@
       roleSelect.value=role || 'performer';
       performerSettings.style.display=roleSelect.value==='performer'?'block':'none';
       spectatorSettings.style.display=roleSelect.value==='spectator'?'block':'none';
-      const count=Object.keys(keyMap).length;
-      learningStatus.textContent=count===10?'Mocute 32 configurée : 10 chiffres mémorisés.':'Apprentissage à effectuer : '+count+'/10 chiffres mémorisés.';
+      renderDigitGrid();
+      const count=Object.keys(keyMap).filter(d=>Array.isArray(keyMap[d])&&keyMap[d].length===2).length;
+      if(captureDigit===null) learningStatus.textContent=count===10?'Mocute 32 configurée : 10 chiffres mémorisés.':'Configuration : '+count+'/10 chiffres mémorisés. Sélectionne un chiffre.';
     }
     function openSettings(){overlay.style.display='flex';overlay.setAttribute('aria-hidden','false');setRoleUI();}
-    function closeSettings(){overlay.style.display='none';overlay.setAttribute('aria-hidden','true');learningDigit=null;learningKeys=[];}
+    function closeSettings(){overlay.style.display='none';overlay.setAttribute('aria-hidden','true');captureDigit=null;captureKeys=[];renderDigitGrid();}
+    function renderDigitGrid(){
+      const grid=document.getElementById('digitGrid');
+      if(!grid)return;
+      grid.innerHTML='';
+      for(let d=0;d<=9;d++){
+        const pair=keyMap[String(d)];
+        const btn=document.createElement('button');
+        btn.type='button'; btn.className='digit-key'+(captureDigit===d?' waiting':'')+(Array.isArray(pair)&&pair.length===2?' saved':'');
+        const number=document.createElement('span'); number.textContent=String(d);
+        const detail=document.createElement('small'); detail.textContent=(Array.isArray(pair)&&pair.length===2)?pair.join(' → '):'Non défini';
+        btn.append(number,detail);
+        btn.addEventListener('click',()=>selectDigitForCapture(d));
+        grid.appendChild(btn);
+      }
+    }
+    function selectDigitForCapture(d){
+      captureDigit=d;captureKeys=[];keySequence=[];
+      if(keySequenceTimer)clearTimeout(keySequenceTimer);
+      learningStatus.textContent='Chiffre '+d+' : appuie maintenant sur la première touche de la Mocute 32.';
+      renderDigitGrid();
+    }
 
     // Lien AuraKit : même page dans Aura Browser (magicien) et dans l’App Clip (spectateur).
     async function initAura(){
@@ -458,20 +488,21 @@
       }catch(e){learningStatus.textContent='Échec de l’envoi : '+(e.message||e);}
     }
 
-    function startLearning(){
-      if(role!=='performer')return;
-      learningDigit=0;learningKeys=[];learningStatus.textContent='Apprentissage : appuie successivement sur les 2 touches qui représentent le chiffre 0.';
-    }
     function keyName(e){return e.code || e.key;}
     function handleLearningKey(k){
-      if(learningDigit===null)return true;
-      learningKeys.push(k);
-      if(learningKeys.length===1){learningStatus.textContent='Chiffre '+learningDigit+' : première touche « '+k+' ». Appuie sur la deuxième.';return true;}
-      if(learningKeys[0]===learningKeys[1]){learningKeys=[];learningStatus.textContent='Les deux touches doivent être distinctes. Recommence le chiffre '+learningDigit+'.';return true;}
-      keyMap[String(learningDigit)]=learningKeys.slice(0,2);saveKeyMap();
-      learningDigit++;
-      if(learningDigit>9){learningDigit=null;learningKeys=[];learningStatus.textContent='Apprentissage terminé : les 10 chiffres sont mémorisés sur cet iPhone.';}
-      else {learningKeys=[];learningStatus.textContent='Enregistré. Appuie successivement sur les 2 touches du chiffre '+learningDigit+'.';}
+      if(captureDigit===null)return false;
+      captureKeys.push(k);
+      if(captureKeys.length===1){
+        learningStatus.textContent='Chiffre '+captureDigit+' : première touche « '+k+' » reçue. Appuie sur la deuxième touche.';
+        return true;
+      }
+      const digit=captureDigit;
+      keyMap[String(digit)]=captureKeys.slice(0,2);
+      saveKeyMap();
+      captureDigit=null;captureKeys=[];
+      renderDigitGrid();
+      const count=Object.keys(keyMap).filter(d=>Array.isArray(keyMap[d])&&keyMap[d].length===2).length;
+      learningStatus.textContent='Chiffre '+digit+' mémorisé : '+keyMap[String(digit)].join(' → ')+'. '+count+'/10 chiffres configurés. Sélectionne le chiffre suivant.';
       return true;
     }
     function detectDigitFromSequence(k){
@@ -493,7 +524,7 @@
     document.addEventListener('keydown',e=>{
       if(e.repeat || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
       const k=keyName(e); if(!k)return;
-      if(learningDigit!==null){e.preventDefault();handleLearningKey(k);return;}
+      if(captureDigit!==null){e.preventDefault();handleLearningKey(k);return;}
       if(role!=='performer' || Object.keys(keyMap).length!==10)return;
       const digit=detectDigitFromSequence(k);
       if(digit!==null){enteredDigits.push(digit);if(enteredDigits.length===1){learningStatus.textContent='Premier chiffre reconnu.';}
@@ -529,7 +560,6 @@
     chronoTab.addEventListener('dragstart',e=>e.preventDefault());
 
     roleSelect.addEventListener('change',()=>{role=roleSelect.value;localStorage.setItem('chronoAuraRole',role);setRoleUI();});
-    document.getElementById('learnButton').addEventListener('click',startLearning);
     document.getElementById('testSendButton').addEventListener('click',()=>sendNumber(17));
     document.getElementById('closeSettings').addEventListener('click',closeSettings);
 
