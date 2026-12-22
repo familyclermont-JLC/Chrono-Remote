@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="theme-color" content="#000000">
+  <title>Chronomètre</title>
+  <script src="https://raw.githubusercontent.com/splitter77/aura_framework/main/aurakit.js"></script>
+  <style>
+    :root {
+      --bg-black: #000000;
+      --text-white: #ffffff;
+      --border-gray: #262629;
+
+      /* Couleurs des boutons iOS */
+      --btn-lap-bg: #2c2c2e;
+      --btn-lap-text: #ffffff;
+      --btn-lap-disabled-bg: #1c1c1e;
+      --btn-lap-disabled-text: #636366;
+
+      --btn-start-bg: #0a2a12;
+      --btn-start-text: #30d158;
+
+      --btn-stop-bg: #320e0b;
+      --btn-stop-text: #ff453a;
+
+      /* Couleurs records tours */
+      --lap-best: #30d158;
+      --lap-worst: #ff453a;
+
+      /* Barre inférieure */
+      --accent-orange: #ff9f0a;
+      --pill-bg: rgba(34, 34, 36, 0.85);
+      --pill-active-bg: rgba(255, 255, 255, 0.12);
+      --pill-border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-black);
+      color: var(--text-white);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+    }
+
+    #masterStatus {
+      display: none;
+      position: fixed;
+      z-index: 20;
+      top: max(5px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      pointer-events: none;
+      color: #8e8e93;
+      font-size: 10px;
+      line-height: 1.35;
+      letter-spacing: .1px;
+      text-align: center;
+      opacity: .8;
+    }
+    #masterStatus span { margin: 0 5px; }
+
+    .app-container {
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 0px) 16px;
+    }
+
+    /* 1 & 2 - Affichage principal légèrement plus haut pour descendre les boutons d'un demi-centimètre (~20px) */
+    .timer-display-wrapper {
+      flex: 0 0 calc(42% + 20px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 8px;
+    }
+
+    /* 1 - Trait plus gros pour les chiffres du chrono */
+    .timer-display {
+      font-size: clamp(4.8rem, 21.5vw, 5.85rem);
+      font-weight: 200;
+      letter-spacing: -1.5px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      text-align: center;
+      color: var(--text-white);
+    }
+
+    /* Zone des boutons et points de pagination */
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px 18px 2px;
+      border-bottom: 0.5px solid var(--border-gray);
+    }
+
+    .circle-btn {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: none;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: opacity 0.12s ease;
+    }
+
+    .circle-btn:active:not(:disabled) {
+      opacity: 0.65;
+    }
+
+    .btn-lap {
+      background-color: var(--btn-lap-bg);
+      color: var(--btn-lap-text);
+    }
+
+    .btn-lap:disabled {
+      background-color: var(--btn-lap-disabled-bg);
+      color: var(--btn-lap-disabled-text);
+      cursor: default;
+    }
+
+    .btn-start {
+      background-color: var(--btn-start-bg);
+      color: var(--btn-start-text);
+    }
+
+    .btn-stop {
+      background-color: var(--btn-stop-bg);
+      color: var(--btn-stop-text);
+    }
+
+    /* Indicateurs de page centraux */
+    .page-dots {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 7.5px;
+      height: 7.5px;
+      border-radius: 50%;
+      background-color: #48484a;
+    }
+
+    .dot.active {
+      background-color: var(--text-white);
+    }
+
+    /* Liste des tours */
+    .laps-container {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 84px;
+      scrollbar-width: none;
+    }
+
+    .laps-container::-webkit-scrollbar {
+      display: none;
+    }
+
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 2px;
+      border-bottom: 0.5px solid var(--border-gray);
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lap-item.best {
+      color: var(--lap-best);
+    }
+
+    .lap-item.worst {
+      color: var(--lap-worst);
+    }
+
+    /* 3 - Barre de navigation inférieure baissée d'un demi-centimètre */
+    .bottom-nav-wrapper {
+      position: absolute;
+      bottom: max(4px, calc(env(safe-area-inset-bottom) - 14px));
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      padding: 0 12px;
+      pointer-events: none;
+    }
+
+    .bottom-pill {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 398px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 6px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 0.5px solid var(--pill-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .nav-tab {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 999px;
+      color: var(--text-white);
+      text-decoration: none;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: -0.1px;
+      cursor: pointer;
+    }
+
+    .nav-tab.active {
+      flex: 1.25;
+      background: var(--pill-active-bg);
+      color: var(--accent-orange);
+    }
+
+    .nav-tab svg {
+      width: 24px;
+      height: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="masterStatus" aria-live="polite">
+    <span id="linkStatus">Liaison Aura : initialisation…</span>
+    <span id="padStatus">Mocute : recherche…</span>
+  </div>
+
+  <main class="app-container">
+    <!-- Temps principal -->
+    <section class="timer-display-wrapper">
+      <div id="display" class="timer-display">00:00,00</div>
+    </section>
+
+    <!-- Boutons Tour / Démarrer -->
+    <section class="controls-row">
+      <button id="lapBtn" class="circle-btn btn-lap" disabled>Tour</button>
+
+      <div class="page-dots" aria-hidden="true">
+        <span class="dot active"></span>
+        <span class="dot"></span>
+      </div>
+
+      <button id="startStopBtn" class="circle-btn btn-start">Démarrer</button>
+    </section>
+
+    <!-- Liste des tours -->
+    <section id="lapsList" class="laps-container" aria-label="Liste des tours"></section>
+
+    <!-- 4 - Barre inférieure flottante avec pictogrammes SF Symbols fidèles à Apple -->
+    <nav class="bottom-nav-wrapper" aria-label="Navigation">
+      <div class="bottom-pill">
+        <!-- Horloges (SF Symbol: globe) -->
+        <div class="nav-tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9"></circle>
+            <ellipse cx="12" cy="12" rx="4.2" ry="9"></ellipse>
+            <path d="M3.5 9.2h17M3.5 14.8h17"></path>
+          </svg>
+          <span>Horloges</span>
+        </div>
+
+        <!-- Alarmes (SF Symbol: alarm.fill) -->
+        <div class="nav-tab">
+          <svg viewBox="0 0 24 24">
+            <path d="M5.6 2.8a3.4 3.4 0 0 0-3.8 3.8l3.8-3.8zm12.8 0a3.4 3.4 0 0 1 3.8 3.8l-3.8-3.8z" fill="currentColor"></path>
+            <circle cx="12" cy="13.2" r="8" fill="currentColor"></circle>
+            <path d="M12 8.8v4.5l3 1.8" stroke="#222224" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+            <path d="M6.8 19.7l-1.5 1.8M17.2 19.7l1.5 1.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></path>
+          </svg>
+          <span>Alarmes</span>
+        </div>
+
+        <!-- Chronomètre (SF Symbol: stopwatch.fill) -->
+        <div class="nav-tab active">
+          <svg viewBox="0 0 24 24">
+            <rect x="9.3" y="1.8" width="5.4" height="1.8" rx="0.9" fill="currentColor"></rect>
+            <rect x="11.1" y="3.3" width="1.8" height="2.2" fill="currentColor"></rect>
+            <path d="M17.6 5.4l1.7 1.7-1.3 1.3-1.7-1.7z" fill="currentColor"></path>
+            <circle cx="12" cy="13.6" r="8" fill="currentColor"></circle>
+            <path d="M12 13.6V8.5" stroke="#2b2b2e" stroke-width="2" stroke-linecap="round"></path>
+            <circle cx="12" cy="13.6" r="1.2" fill="#2b2b2e"></circle>
+          </svg>
+          <span>Chronomètre</span>
+        </div>
+
+        <!-- Minuteurs (SF Symbol: timer) -->
+        <div class="nav-tab">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="13" r="8.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-dasharray="43 8.5" stroke-dashoffset="-4"></circle>
+            <path d="M4.2 8.2l.4 3.4 3.2-1.1" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M12 8.2v5l3.2 2" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"></path>
+            <rect x="9.6" y="1.8" width="4.8" height="1.7" rx="0.85" fill="currentColor"></rect>
+          </svg>
+          <span>Minuteurs</span>
+        </div>
+      </div>
+    </nav>
+  </main>
+
+  <script>
+    const displayEl = document.getElementById('display');
+    const startStopBtn = document.getElementById('startStopBtn');
+    const lapBtn = document.getElementById('lapBtn');
+    const lapsListEl = document.getElementById('lapsList');
+
+    let isRunning = false;
+    let startTime = 0;
+    let elapsedBeforeStart = 0;
+    let lastLapTotalTime = 0;
+    let laps = [];
+    let animationFrameId = null;
+
+    function formatTime(ms) {
+      const totalCentiseconds = Math.floor(ms / 10);
+      const centiseconds = totalCentiseconds % 100;
+      const totalSeconds = Math.floor(totalCentiseconds / 100);
+      const seconds = totalSeconds % 60;
+      const minutes = Math.floor(totalSeconds / 60);
+
+      const mm = String(minutes).padStart(2, '0');
+      const ss = String(seconds).padStart(2, '0');
+      const cc = String(centiseconds).padStart(2, '0');
+
+      return `${mm}:${ss},${cc}`;
+    }
+
+    function getCurrentElapsed() {
+      if (!isRunning) return elapsedBeforeStart;
+      return elapsedBeforeStart + (performance.now() - startTime);
+    }
+
+    function updateLoop() {
+      const currentTotal = getCurrentElapsed();
+      displayEl.textContent = formatTime(currentTotal);
+
+      if (laps.length > 0 && isRunning) {
+        const currentLapTime = currentTotal - lastLapTotalTime;
+        const firstRowTime = lapsListEl.querySelector('.lap-item .lap-time');
+        if (firstRowTime) {
+          firstRowTime.textContent = formatTime(currentLapTime);
+        }
+      }
+
+      if (isRunning) {
+        animationFrameId = requestAnimationFrame(updateLoop);
+      }
+    }
+
+    function renderLaps() {
+      lapsListEl.innerHTML = '';
+      if (!isRunning && elapsedBeforeStart === 0 && laps.length === 0) return;
+
+      const currentTotal = getCurrentElapsed();
+      const activeLapDuration = currentTotal - lastLapTotalTime;
+
+      let minDuration = Infinity;
+      let maxDuration = -Infinity;
+
+      if (laps.length >= 2) {
+        laps.forEach(lap => {
+          if (lap.duration < minDuration) minDuration = lap.duration;
+          if (lap.duration > maxDuration) maxDuration = lap.duration;
+        });
+      }
+
+      const currentRow = document.createElement('div');
+      currentRow.className = 'lap-item';
+      currentRow.innerHTML = `<span>Tour ${laps.length + 1}</span><span class="lap-time">${formatTime(activeLapDuration)}</span>`;
+      lapsListEl.appendChild(currentRow);
+
+      for (let i = laps.length - 1; i >= 0; i--) {
+        const lap = laps[i];
+        const row = document.createElement('div');
+        row.className = 'lap-item';
+
+        if (laps.length >= 2) {
+          if (lap.duration === minDuration) row.classList.add('best');
+          else if (lap.duration === maxDuration) row.classList.add('worst');
+        }
+
+        row.innerHTML = `<span>Tour ${lap.number}</span><span>${formatTime(lap.duration)}</span>`;
+        lapsListEl.appendChild(row);
+      }
+    }
+
+    startStopBtn.addEventListener('click', () => {
+      if (!isRunning) {
+        isRunning = true;
+        startTime = performance.now();
+
+        startStopBtn.textContent = 'Arrêter';
+        startStopBtn.classList.remove('btn-start');
+        startStopBtn.classList.add('btn-stop');
+
+        lapBtn.disabled = false;
+        lapBtn.textContent = 'Tour';
+
+        renderLaps();
+        animationFrameId = requestAnimationFrame(updateLoop);
+      } else {
+        elapsedBeforeStart += performance.now() - startTime;
+        isRunning = false;
+        cancelAnimationFrame(animationFrameId);
+
+        displayEl.textContent = formatTime(elapsedBeforeStart);
+
+        startStopBtn.textContent = 'Démarrer';
+        startStopBtn.classList.remove('btn-stop');
+        startStopBtn.classList.add('btn-start');
+
+        lapBtn.textContent = 'Effacer';
+        renderLaps();
+      }
+    });
+
+    lapBtn.addEventListener('click', () => {
+      if (isRunning) {
+        const currentTotal = getCurrentElapsed();
+        const duration = currentTotal - lastLapTotalTime;
+        laps.push({
+          number: laps.length + 1,
+          duration: duration
+        });
+        lastLapTotalTime = currentTotal;
+        renderLaps();
+      } else {
+        elapsedBeforeStart = 0;
+        lastLapTotalTime = 0;
+        laps = [];
+        displayEl.textContent = '00:00,00';
+        lapsListEl.innerHTML = '';
+
+        lapBtn.textContent = 'Tour';
+        lapBtn.disabled = true;
+      }
+    });
+  </script>
+
+<script>
+(() => {
+  "use strict";
+
+  const statusBox = document.getElementById("masterStatus");
+  const linkStatus = document.getElementById("linkStatus");
+  const padStatus = document.getElementById("padStatus");
+  const startStopBtn = document.getElementById("startStopBtn");
+  const lapBtn = document.getElementById("lapBtn");
+
+  let auraLink = null;
+  let isMaster = false;
+  let lastButtons = [];
+  let lastPadId = "";
+  let gamepadFrame = 0;
+  let lastCommandAt = 0;
+
+  function setStatus(el, value) {
+    if (el) el.textContent = value;
+  }
+
+  function sendCommand(action) {
+    if (!auraLink || !auraLink.connected) {
+      setStatus(linkStatus, "Liaison spectateur : non connectée");
+      return false;
+    }
+    auraLink.send("chrono-command", {
+      action,
+      sentAt: Date.now(),
+      nonce: Math.random().toString(36).slice(2)
+    }).then(ok => {
+      if (!ok) setStatus(linkStatus, "Liaison spectateur : envoi impossible");
+    }).catch(() => setStatus(linkStatus, "Liaison spectateur : erreur"));
+    return true;
+  }
+
+  function executeRemoteCommand(data) {
+    if (!data || typeof data.action !== "string") return;
+    if (data.action === "toggle") {
+      startStopBtn.click();
+    } else if (data.action === "lap") {
+      lapBtn.click();
+    } else if (data.action === "reset") {
+      if (window.__chronoRunning === true) startStopBtn.click();
+      lapBtn.click();
+    }
+  }
+
+  function buttonPressed(button) {
+    return !!button && (button.pressed || button.value > 0.5);
+  }
+
+  function onGamepadConnected(gamepad) {
+    lastPadId = gamepad.id || "Manette Bluetooth";
+    setStatus(padStatus, "Manette détectée : " + lastPadId);
+  }
+
+  function pollGamepads() {
+    if (!isMaster) return;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let found = false;
+
+    for (let p = 0; p < pads.length; p++) {
+      const pad = pads[p];
+      if (!pad) continue;
+      found = true;
+      if (pad.id !== lastPadId) onGamepadConnected(pad);
+
+      const buttons = pad.buttons || [];
+      const aNow = buttonPressed(buttons[0]); // A / Cross, index standard 0
+      const bNow = buttonPressed(buttons[1]); // B / Circle, index standard 1
+
+      if (aNow && !lastButtons[p]?.a) {
+        const now = Date.now();
+        if (now - lastCommandAt > 250) {
+          lastCommandAt = now;
+          sendCommand("toggle"); // Démarrer / arrêter
+        }
+      }
+
+      if (bNow && !lastButtons[p]?.b) {
+        const now = Date.now();
+        if (now - lastCommandAt > 250) {
+          lastCommandAt = now;
+          sendCommand("lap"); // Tour / Effacer
+        }
+      }
+
+      lastButtons[p] = { a: aNow, b: bNow };
+    }
+
+    if (!found && !lastPadId) {
+      setStatus(padStatus, navigator.getGamepads
+        ? "Mocute : en attente d'une manette"
+        : "API Gamepad indisponible dans ce navigateur");
+    }
+    gamepadFrame = requestAnimationFrame(pollGamepads);
+  }
+
+  window.addEventListener("gamepadconnected", event => {
+    if (isMaster) onGamepadConnected(event.gamepad);
+  });
+
+  window.addEventListener("gamepaddisconnected", event => {
+    if (isMaster) {
+      lastPadId = "";
+      lastButtons = [];
+      setStatus(padStatus, "Mocute déconnectée");
+    }
+  });
+
+  // Repli utile si le firmware Mocute expose aussi des touches HID clavier.
+  window.addEventListener("keydown", event => {
+    if (!isMaster || event.repeat) return;
+    if (event.code === "Space" || event.code === "Enter") {
+      event.preventDefault();
+      sendCommand("toggle");
+    } else if (event.code === "KeyL") {
+      event.preventDefault();
+      sendCommand("lap");
+    }
+  });
+
+  async function initAura() {
+    if (!window.AuraKit) {
+      setStatus(linkStatus, "AuraKit introuvable");
+      return;
+    }
+
+    try {
+      const env = await AuraKit.ready();
+      isMaster = !!env.browser;
+
+      if (isMaster) {
+        statusBox.style.display = "block";
+        setStatus(linkStatus, "Liaison Aura : connexion au spectateur…");
+        setStatus(padStatus, "Mocute : active le mode GAME");
+      }
+
+      // Aura Browser héberge automatiquement ; AuraClip rejoint automatiquement.
+      auraLink = AuraKit.link({ role: "auto", debug: false });
+
+      auraLink.on("status", status => {
+        if (isMaster) {
+          setStatus(linkStatus, "Liaison spectateur : " + status);
+        }
+      });
+
+      auraLink.on("connect", peer => {
+        if (isMaster) {
+          setStatus(linkStatus, "Spectateur connecté");
+        }
+      });
+
+      auraLink.on("disconnect", () => {
+        if (isMaster) setStatus(linkStatus, "Spectateur déconnecté");
+      });
+
+      // Les commandes ne sont exécutées que sur l'App Clip invité.
+      auraLink.onMessage("chrono-command", (data) => {
+        if (!isMaster) executeRemoteCommand(data);
+      });
+
+      if (isMaster) {
+        if (!navigator.getGamepads) {
+          setStatus(padStatus, "Gamepad API non exposée : commandes clavier disponibles");
+        } else {
+          pollGamepads();
+        }
+      }
+
+      // Évite la mise en veille pendant la représentation.
+      document.addEventListener("pointerdown", () => {
+        if (AuraKit.keepScreenAwake) AuraKit.keepScreenAwake().catch(() => {});
+      }, { once: true, passive: true });
+
+      // Masquage du statut système lorsque la version d'Aura le permet.
+      if (AuraKit.statusBar && AuraKit.statusBar.hide) {
+        AuraKit.statusBar.hide().catch(() => {});
+      }
+    } catch (error) {
+      if (isMaster) setStatus(linkStatus, "Erreur Aura : " + error.message);
+    }
+  }
+
+  initAura();
+})();
+</script>
+
+</body>
+</html>
