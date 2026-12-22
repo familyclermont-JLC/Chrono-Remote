@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <script src="https://cdn.jsdelivr.net/gh/splitter77/aura_framework@main/aurakit.js"></script>
   <title>Chronomètre</title>
   <style>
     :root {
@@ -237,59 +238,33 @@
       height: 24px;
     }
 
-    /* Aura / Mocute 32 */
-    .forced-badge {
-      position: absolute;
-      top: 2px;
-      right: 12px;
-      min-width: 22px;
-      height: 17px;
-      padding: 1px 4px;
-      border-radius: 9px;
-      background: #ff9f0a;
-      color: #111;
-      font-size: 10px;
-      line-height: 15px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      text-align: center;
-      box-shadow: 0 1px 4px #0008;
-    }
-    .nav-tab { position: relative; }
-    #masterPanel {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      align-items: center;
-      justify-content: center;
-      padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
-      background: #000;
-    }
-    body.is-master .timer-display-wrapper,
-    body.is-master .controls-row,
-    body.is-master .laps-container,
-    body.is-master .bottom-nav-wrapper { display: none; }
-    body.is-master #masterPanel { display: flex; }
-    .master-card { width: 100%; max-width: 390px; text-align: center; }
-    .master-eyebrow { color: #8e8e93; font-size: 11px; letter-spacing: .18em; font-weight: 700; margin-bottom: 24px; }
-    .master-connection, .master-link-state { color: #8e8e93; font-size: 13px; margin: 12px 0 24px; }
-    .master-connection.connected, .master-link-state.connected { color: #30d158; }
-    .master-card h1 { font-size: 27px; font-weight: 650; letter-spacing: -.5px; margin: 18px 0 12px; }
-    .master-copy { color: #a1a1a6; font-size: 15px; line-height: 1.5; margin: 0 auto 28px; max-width: 310px; }
-    .digit-progress { display: flex; align-items: baseline; justify-content: center; gap: 12px; margin: 28px 0 18px; }
-    .digit-progress #learnDigit { font-size: 64px; font-weight: 200; font-variant-numeric: tabular-nums; }
-    .digit-progress #learnStep { color: #ff9f0a; font-size: 15px; }
-    .learn-captured { min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #1c1c1e; color: #f2f2f7; padding: 12px; font-size: 15px; }
-    .learn-count { color: #8e8e93; font-size: 12px; margin: 16px 0 22px; }
-    .master-secondary { border: 0; background: transparent; color: #8e8e93; font-size: 13px; padding: 12px; }
-    .ready-mark { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 12px; color: #30d158; background: #102a18; font-size: 25px; }
-    .master-value { font-size: 58px; line-height: 1.1; font-weight: 200; letter-spacing: 2px; font-variant-numeric: tabular-nums; margin: 28px 0 8px; }
-    .master-hint { color: #a1a1a6; font-size: 14px; min-height: 22px; }
-    body.is-master .app-container { max-width: 100%; }
+    /* Apparence claire/sombre pilotée par le réglage iOS */
     @media (prefers-color-scheme: light) {
-      /* The stopwatch remains deliberately black, like iOS Stopwatch. */
+      :root {
+        --bg-black: #f2f2f7; --text-white: #000000; --border-gray: #d1d1d6;
+        --btn-lap-bg: #e5e5ea; --btn-lap-text: #000000;
+        --btn-lap-disabled-bg: #eeeeF2; --btn-lap-disabled-text: #8e8e93;
+        --btn-start-bg: #dff7e5; --btn-start-text: #248a3d;
+        --btn-stop-bg: #ffe4e1; --btn-stop-text: #d70015;
+        --pill-bg: rgba(235,235,240,.88); --pill-active-bg: rgba(0,0,0,.07);
+        --pill-border: rgba(0,0,0,.08);
+      }
+      .btn-start,.btn-stop { border: 1px solid rgba(0,0,0,.04); }
     }
+    .nav-tab { position:relative; }
+    .forced-badge { display:none; position:absolute; top:0; right:12%; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:#ff9f0a; color:#111; font-size:10px; line-height:17px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
+    .settings-overlay { position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center; padding:22px; background:rgba(0,0,0,.62); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+    .settings-panel { width:100%; max-width:390px; max-height:88dvh; overflow:auto; padding:22px; border-radius:22px; background:#1c1c1e; color:#fff; box-shadow:0 18px 60px #0008; font-family:-apple-system,BlinkMacSystemFont,sans-serif; }
+    @media(prefers-color-scheme:light){.settings-panel{background:#fff;color:#111;}}
+    .settings-panel h2{font-size:22px;margin-bottom:8px}.settings-panel p{font-size:14px;line-height:1.45;color:#aaa;margin:8px 0 16px}
+    @media(prefers-color-scheme:light){.settings-panel p{color:#666;}}
+    .settings-panel label{display:block;font-size:13px;margin:12px 0 6px;color:#aaa}
+    .settings-panel select,.settings-panel button{width:100%;border:0;border-radius:12px;padding:13px 14px;font-size:16px;margin:5px 0;background:#333336;color:#fff}
+    @media(prefers-color-scheme:light){.settings-panel select,.settings-panel button{background:#eee;color:#111;}}
+    .settings-panel button.primary{background:#0a84ff;color:white;font-weight:600}.settings-panel button:disabled{opacity:.45}
+    .settings-panel .status{min-height:42px;padding:11px;border-radius:10px;background:rgba(128,128,128,.15);font-size:14px;line-height:1.4;margin:12px 0}
+    .settings-panel .close-settings{background:transparent;border:1px solid #777;margin-top:12px}
+    .setup-role{display:flex;gap:8px}.setup-role button{flex:1}
 
   </style>
 </head>
@@ -361,399 +336,192 @@
             <path d="M12 8.2v5l3.2 2" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"></path>
             <rect x="9.6" y="1.8" width="4.8" height="1.7" rx="0.85" fill="currentColor"></rect>
           </svg>
+          <span class="forced-badge" id="forcedBadge">--</span>
           <span>Minuteurs</span>
-          <span id="forcedBadge" class="forced-badge" aria-label="Centièmes reçus" hidden>··</span>
         </div>
       </div>
     </nav>
-
-    <section id="masterPanel" aria-live="polite">
-      <div class="master-card">
-        <div class="master-eyebrow">AURA · TÉLÉCOMMANDE</div>
-        <div id="masterConnection" class="master-connection">Connexion au téléphone du spectateur…</div>
-
-        <div id="calibrationPanel" class="calibration-panel" hidden>
-          <h1>Apprentissage des touches</h1>
-          <p class="master-copy">Associe chaque chiffre à deux pressions successives sur la Mocute 32. Cette opération ne sera faite qu'une seule fois.</p>
-          <div class="digit-progress"><span id="learnDigit">0</span><span id="learnStep">Première touche</span></div>
-          <div id="learnCaptured" class="learn-captured">En attente de la première touche…</div>
-          <div class="learn-count" id="learnCount">0 / 10 chiffres mémorisés</div>
-          <button id="restartLearning" class="master-secondary" type="button">Recommencer l'apprentissage</button>
-        </div>
-
-        <div id="performancePanel" class="performance-panel" hidden>
-          <div class="ready-mark">✓</div>
-          <h1>Mode performance</h1>
-          <p class="master-copy">Démarre d'abord le chronomètre du spectateur, puis compose les deux chiffres avec la Mocute.</p>
-          <div class="master-value" id="masterValue">··</div>
-          <div class="master-hint" id="masterStatus">En attente des deux chiffres</div>
-          <div class="master-link-state" id="masterLinkState">Connexion en cours…</div>
-          <button id="redoLearning" class="master-secondary" type="button">Réapprendre les touches</button>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <script src="https://raw.githubusercontent.com/splitter77/aura_framework/main/aurakit-mock.js"></script>
-  <script src="https://raw.githubusercontent.com/splitter77/aura_framework/main/aurakit.js"></script>
+
+  <div class="settings-overlay" id="settingsOverlay" aria-hidden="true">
+    <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <h2 id="settingsTitle">Réglages</h2>
+      <p>Accès réservé à la préparation. L’application revient ensuite directement au mode performance.</p>
+      <label for="deviceRole">Rôle de cet iPhone</label>
+      <select id="deviceRole"><option value="performer">Téléphone du magicien</option><option value="spectator">Téléphone du spectateur</option></select>
+      <div id="performerSettings">
+        <div class="status" id="learningStatus">Télécommande : apprentissage non effectué.</div>
+        <button class="primary" id="learnButton">Apprendre / réapprendre la Mocute 32</button>
+        <button id="testSendButton">Envoyer 17 (test)</button>
+      </div>
+      <div id="spectatorSettings" style="display:none">
+        <div class="status">Sur cet iPhone, le nombre reçu apparaîtra discrètement dans l’onglet « Minuteurs » pendant le chronomètre.</div>
+      </div>
+      <div class="status" id="connectionStatus">Initialisation AuraKit…</div>
+      <button class="close-settings" id="closeSettings">Fermer et revenir au chronomètre</button>
+    </section>
+  </div>
+
   <script>
-  (() => {
-    'use strict';
-    const $ = (id) => document.getElementById(id);
-    const displayEl = $('display');
-    const startStopBtn = $('startStopBtn');
-    const lapBtn = $('lapBtn');
-    const lapsListEl = $('lapsList');
-    const forcedBadge = $('forcedBadge');
+    const displayEl = document.getElementById('display');
+    const startStopBtn = document.getElementById('startStopBtn');
+    const lapBtn = document.getElementById('lapBtn');
+    const lapsListEl = document.getElementById('lapsList');
+    const forcedBadge = document.getElementById('forcedBadge');
+    const overlay = document.getElementById('settingsOverlay');
+    const roleSelect = document.getElementById('deviceRole');
+    const performerSettings = document.getElementById('performerSettings');
+    const spectatorSettings = document.getElementById('spectatorSettings');
+    const learningStatus = document.getElementById('learningStatus');
+    const connectionStatus = document.getElementById('connectionStatus');
 
-    let isRunning = false;
-    let startTime = 0;
-    let elapsedBeforeStart = 0;
-    let lastLapTotalTime = 0;
-    let laps = [];
-    let animationFrameId = null;
-    let forcedCentiseconds = null;
-    let guestDigits = '';
-    let guestNumberId = null;
-
-    const STORAGE_KEY = 'aura.mocute32.keymap.v1';
-    let keyMap = loadKeyMap();
+    let isRunning = false, startTime = 0, elapsedBeforeStart = 0;
+    let lastLapTotalTime = 0, laps = [], animationFrameId = null;
+    let receivedForced = null;
     let link = null;
-    let isMaster = false;
-    let learning = false;
-    let learningDigit = 0;
-    let learningStep = 0;
-    let learningPair = [];
-    let hostPairBuffer = [];
-    let hostDigits = '';
-    let hostNumberId = 0;
-    let sendQueue = Promise.resolve();
+    let role = localStorage.getItem('chronoAuraRole') || '';
+    let keyMap = loadKeyMap();
+    let learningDigit = null, learningKeys = [], keySequence = [], keySequenceTimer = null;
+    let enteredDigits = [];
+    let titleHoldTimer = null, titleHoldTriggered = false;
 
-    function loadKeyMap() {
+    function loadKeyMap(){
+      try { return JSON.parse(localStorage.getItem('chronoMocuteMap') || '{}'); }
+      catch(_) { return {}; }
+    }
+    function saveKeyMap(){ localStorage.setItem('chronoMocuteMap', JSON.stringify(keyMap)); }
+    function formatTime(ms, forcedCentiseconds=null) {
+      const totalCentiseconds=Math.floor(ms/10), realCC=totalCentiseconds%100;
+      const totalSeconds=Math.floor(totalCentiseconds/100), seconds=totalSeconds%60, minutes=Math.floor(totalSeconds/60);
+      const mm=String(minutes).padStart(2,'0'), ss=String(seconds).padStart(2,'0');
+      const cc=String(forcedCentiseconds===null?realCC:forcedCentiseconds).padStart(2,'0');
+      return `${mm}:${ss},${cc}`;
+    }
+    function getCurrentElapsed(){ return isRunning ? elapsedBeforeStart+(performance.now()-startTime) : elapsedBeforeStart; }
+    function updateLoop(){
+      displayEl.textContent=formatTime(getCurrentElapsed());
+      if(laps.length>0 && isRunning){const t=getCurrentElapsed()-lastLapTotalTime;const el=lapsListEl.querySelector('.lap-item .lap-time');if(el)el.textContent=formatTime(t);}
+      if(isRunning) animationFrameId=requestAnimationFrame(updateLoop);
+    }
+    function renderLaps(){
+      lapsListEl.innerHTML=''; if(!isRunning && elapsedBeforeStart===0 && laps.length===0)return;
+      const current=getCurrentElapsed(), active=current-lastLapTotalTime;
+      let min=Infinity,max=-Infinity; if(laps.length>=2)laps.forEach(x=>{min=Math.min(min,x.duration);max=Math.max(max,x.duration);});
+      const row=document.createElement('div');row.className='lap-item';row.innerHTML=`<span>Tour ${laps.length+1}</span><span class="lap-time">${formatTime(active)}</span>`;lapsListEl.appendChild(row);
+      for(let i=laps.length-1;i>=0;i--){const lap=laps[i],r=document.createElement('div');r.className='lap-item';if(laps.length>=2){if(lap.duration===min)r.classList.add('best');else if(lap.duration===max)r.classList.add('worst');}r.innerHTML=`<span>Tour ${lap.number}</span><span>${formatTime(lap.duration)}</span>`;lapsListEl.appendChild(r);}
+    }
+    function setBadge(value){
+      if(value===null || value===undefined){forcedBadge.style.display='none';forcedBadge.textContent='--';}
+      else {forcedBadge.textContent=String(value).padStart(2,'0');forcedBadge.style.display='block';}
+    }
+    function setRoleUI(){
+      roleSelect.value=role || 'performer';
+      performerSettings.style.display=roleSelect.value==='performer'?'block':'none';
+      spectatorSettings.style.display=roleSelect.value==='spectator'?'block':'none';
+      const count=Object.keys(keyMap).length;
+      learningStatus.textContent=count===10?'Mocute 32 configurée : 10 chiffres mémorisés.':'Apprentissage à effectuer : '+count+'/10 chiffres mémorisés.';
+    }
+    function openSettings(){overlay.style.display='flex';overlay.setAttribute('aria-hidden','false');setRoleUI();}
+    function closeSettings(){overlay.style.display='none';overlay.setAttribute('aria-hidden','true');learningDigit=null;learningKeys=[];}
+
+    // Lien AuraKit : même page dans Aura Browser (magicien) et dans l’App Clip (spectateur).
+    async function initAura(){
       try {
-        const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (!value || Object.keys(value).length !== 10) return null;
-        for (let d = 0; d < 10; d++) {
-          if (!Array.isArray(value[d]) || value[d].length !== 2 || !value[d].every(x => typeof x === 'string' && x)) return null;
-        }
-        const signatures = Object.values(value).map(pair => pair.join('|'));
-        if (new Set(signatures).size !== 10) return null;
-        return value;
-      } catch (_) { return null; }
+        if(!window.AuraKit){connectionStatus.textContent='AuraKit indisponible : vérifie que cette page est ouverte dans Aura Browser ou dans l’App Clip.';return;}
+        const ready=await AuraKit.ready();
+        link=AuraKit.link({debug:false});
+        link.onMessage('chrono-forced-centiseconds', payload=>{
+          if(role!=='spectator' || !isRunning) return;
+          const n=Number(payload && payload.value);
+          if(!Number.isInteger(n) || n<0 || n>99) return;
+          receivedForced=n; setBadge(n);
+        });
+        connectionStatus.textContent=(ready && ready.available===false)?'AuraKit détecté mais fonctionnalités natives indisponibles ici.':'AuraKit initialisé. Les deux iPhone doivent garder la page ouverte et l’écran allumé.';
+      }catch(e){connectionStatus.textContent='Erreur AuraKit : '+(e.message||e);}
+    }
+    async function sendNumber(n){
+      if(role!=='performer')return;
+      if(!link){learningStatus.textContent='Lien AuraKit indisponible. Ouvre cette page dans Aura Browser.';return;}
+      try {
+        await link.send('chrono-forced-centiseconds',{value:n, sentAt:Date.now()});
+        learningStatus.textContent='Nombre '+String(n).padStart(2,'0')+' envoyé. Vérifie sa présence dans l’onglet Minuteurs du téléphone spectateur.';
+      }catch(e){learningStatus.textContent='Échec de l’envoi : '+(e.message||e);}
     }
 
-    function keyLabel(code) {
-      const labels = {
-        ArrowUp: 'Flèche haut', ArrowDown: 'Flèche bas', ArrowLeft: 'Flèche gauche', ArrowRight: 'Flèche droite',
-        Enter: 'Entrée', Space: 'Espace', Escape: 'Échap', Backspace: 'Retour', Tab: 'Tabulation',
-        ShiftLeft: 'Maj gauche', ShiftRight: 'Maj droite', ControlLeft: 'Ctrl gauche', ControlRight: 'Ctrl droite',
-        AltLeft: 'Alt gauche', AltRight: 'Alt droite'
-      };
-      return labels[code] || code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Pavé ');
+    function startLearning(){
+      if(role!=='performer')return;
+      learningDigit=0;learningKeys=[];learningStatus.textContent='Apprentissage : appuie successivement sur les 2 touches qui représentent le chiffre 0.';
     }
-
-    function setMasterStatus(message, good = false) {
-      $('masterStatus').textContent = message;
-      $('masterStatus').style.color = good ? '#30d158' : '#a1a1a6';
-    }
-
-    function showLearning() {
-      learning = true;
-      $('calibrationPanel').hidden = false;
-      $('performancePanel').hidden = true;
-      $('learnDigit').textContent = String(learningDigit);
-      $('learnStep').textContent = learningStep === 0 ? 'Première touche' : 'Deuxième touche';
-      $('learnCaptured').textContent = learningPair.length
-        ? '1re touche : ' + keyLabel(learningPair[0]) + ' · appuie sur la deuxième'
-        : 'En attente de la première touche…';
-      $('learnCount').textContent = learningDigit + ' / 10 chiffres mémorisés';
-    }
-
-    function beginLearning() {
-      keyMap = null;
-      learningDigit = 0;
-      learningStep = 0;
-      learningPair = [];
-      hostPairBuffer = [];
-      hostDigits = '';
-      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-      showLearning();
-    }
-
-    function showPerformance() {
-      learning = false;
-      $('calibrationPanel').hidden = true;
-      $('performancePanel').hidden = false;
-      $('masterValue').textContent = '··';
-      setMasterStatus('En attente des deux chiffres');
-    }
-
-    function saveLearningPair(code) {
-      if (learningStep === 0) {
-        learningPair = [code];
-        learningStep = 1;
-        showLearning();
-        return;
-      }
-      if (code === learningPair[0]) {
-        $('learnCaptured').textContent = 'Cette touche est déjà utilisée pour ce chiffre. Choisis-en une autre.';
-        return;
-      }
-      const proposed = learningPair.concat(code);
-      const duplicate = keyMap && Object.values(keyMap).some(pair => pair.join('|') === proposed.join('|'));
-      if (duplicate) {
-        $('learnCaptured').textContent = 'Cette combinaison existe déjà. Recommence ce chiffre.';
-        learningPair = [];
-        learningStep = 0;
-        showLearning();
-        return;
-      }
-      if (!keyMap) keyMap = {};
-      keyMap[String(learningDigit)] = proposed;
+    function keyName(e){return e.code || e.key;}
+    function handleLearningKey(k){
+      if(learningDigit===null)return true;
+      learningKeys.push(k);
+      if(learningKeys.length===1){learningStatus.textContent='Chiffre '+learningDigit+' : première touche « '+k+' ». Appuie sur la deuxième.';return true;}
+      if(learningKeys[0]===learningKeys[1]){learningKeys=[];learningStatus.textContent='Les deux touches doivent être distinctes. Recommence le chiffre '+learningDigit+'.';return true;}
+      keyMap[String(learningDigit)]=learningKeys.slice(0,2);saveKeyMap();
       learningDigit++;
-      learningStep = 0;
-      learningPair = [];
-      if (learningDigit >= 10) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(keyMap)); }
-        catch (_) { $('learnCaptured').textContent = 'Impossible de sauvegarder les touches sur cet appareil.'; return; }
-        AuraKit.haptics.success();
-        showPerformance();
-      } else {
-        AuraKit.haptics.tap('light');
-        showLearning();
-      }
+      if(learningDigit>9){learningDigit=null;learningKeys=[];learningStatus.textContent='Apprentissage terminé : les 10 chiffres sont mémorisés sur cet iPhone.';}
+      else {learningKeys=[];learningStatus.textContent='Enregistré. Appuie successivement sur les 2 touches du chiffre '+learningDigit+'.';}
+      return true;
     }
-
-    function formatTime(ms, forced = null) {
-      const totalCentiseconds = Math.max(0, Math.floor(ms / 10));
-      const seconds = Math.floor(totalCentiseconds / 100) % 60;
-      const minutes = Math.floor(totalCentiseconds / 6000);
-      const centiseconds = forced === null ? totalCentiseconds % 100 : forced;
-      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(centiseconds).padStart(2, '0')}`;
-    }
-
-    function getCurrentElapsed() {
-      return isRunning ? elapsedBeforeStart + (performance.now() - startTime) : elapsedBeforeStart;
-    }
-
-    function updateLoop() {
-      const currentTotal = getCurrentElapsed();
-      displayEl.textContent = formatTime(currentTotal);
-      if (laps.length > 0 && isRunning) {
-        const currentLapTime = currentTotal - lastLapTotalTime;
-        const firstRowTime = lapsListEl.querySelector('.lap-item .lap-time');
-        if (firstRowTime) firstRowTime.textContent = formatTime(currentLapTime);
-      }
-      if (isRunning) animationFrameId = requestAnimationFrame(updateLoop);
-    }
-
-    function renderLaps() {
-      lapsListEl.innerHTML = '';
-      if (!isRunning && elapsedBeforeStart === 0 && laps.length === 0) return;
-      const currentTotal = getCurrentElapsed();
-      const activeLapDuration = currentTotal - lastLapTotalTime;
-      let minDuration = Infinity, maxDuration = -Infinity;
-      if (laps.length >= 2) laps.forEach(lap => { minDuration = Math.min(minDuration, lap.duration); maxDuration = Math.max(maxDuration, lap.duration); });
-      const currentRow = document.createElement('div');
-      currentRow.className = 'lap-item';
-      currentRow.innerHTML = `<span>Tour ${laps.length + 1}</span><span class="lap-time">${formatTime(activeLapDuration)}</span>`;
-      lapsListEl.appendChild(currentRow);
-      for (let i = laps.length - 1; i >= 0; i--) {
-        const lap = laps[i], row = document.createElement('div');
-        row.className = 'lap-item';
-        if (laps.length >= 2) {
-          if (lap.duration === minDuration) row.classList.add('best');
-          else if (lap.duration === maxDuration) row.classList.add('worst');
+    function detectDigitFromSequence(k){
+      const now=Date.now();
+      if(keySequenceTimer)clearTimeout(keySequenceTimer);
+      keySequence.push({key:k,time:now});
+      if(keySequence.length>2)keySequence=keySequence.slice(-2);
+      keySequenceTimer=setTimeout(()=>{keySequence=[];},850);
+      if(keySequence.length===2){
+        const a=keySequence[0].key,b=keySequence[1].key;
+        for(const [digit,pair] of Object.entries(keyMap)){
+          if(Array.isArray(pair)&&pair.length===2&&pair[0]===a&&pair[1]===b){
+            keySequence=[];clearTimeout(keySequenceTimer);return digit;
+          }
         }
-        row.innerHTML = `<span>Tour ${lap.number}</span><span>${formatTime(lap.duration)}</span>`;
-        lapsListEl.appendChild(row);
       }
+      return null;
     }
+    document.addEventListener('keydown',e=>{
+      if(e.repeat || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
+      const k=keyName(e); if(!k)return;
+      if(learningDigit!==null){e.preventDefault();handleLearningKey(k);return;}
+      if(role!=='performer' || Object.keys(keyMap).length!==10)return;
+      const digit=detectDigitFromSequence(k);
+      if(digit!==null){enteredDigits.push(digit);if(enteredDigits.length===1){learningStatus.textContent='Premier chiffre reconnu.';}
+        if(enteredDigits.length===2){const n=Number(enteredDigits.join(''));enteredDigits=[];sendNumber(n);}}
+    },true);
 
-    function updateForcedBadge(value, show = true) {
-      forcedBadge.textContent = value;
-      forcedBadge.hidden = !show;
-    }
+    // Le libellé Chronomètre sert de geste discret : appui long de 3 secondes.
+    const chronoTab=document.querySelector('.nav-tab.active');
+    chronoTab.addEventListener('pointerdown',()=>{titleHoldTriggered=false;titleHoldTimer=setTimeout(()=>{titleHoldTriggered=true;openSettings();},3000);});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>chronoTab.addEventListener(ev,()=>{if(titleHoldTimer)clearTimeout(titleHoldTimer);}));
+    chronoTab.addEventListener('contextmenu',e=>e.preventDefault());
 
-    function startStop() {
-      if (!isRunning) {
-        isRunning = true;
-        forcedCentiseconds = null;
-        guestDigits = '';
-        guestNumberId = null;
-        updateForcedBadge('··', false);
-        startTime = performance.now();
-        startStopBtn.textContent = 'Arrêter';
-        startStopBtn.classList.remove('btn-start');
-        startStopBtn.classList.add('btn-stop');
-        lapBtn.disabled = false;
-        lapBtn.textContent = 'Tour';
-        renderLaps();
-        animationFrameId = requestAnimationFrame(updateLoop);
-        try { AuraKit.keepScreenAwake(); } catch (_) {}
-      } else {
-        elapsedBeforeStart += performance.now() - startTime;
-        isRunning = false;
-        cancelAnimationFrame(animationFrameId);
-        // Only the displayed centiseconds are forced; elapsed seconds stay real.
-        displayEl.textContent = formatTime(elapsedBeforeStart, forcedCentiseconds);
-        startStopBtn.textContent = 'Démarrer';
-        startStopBtn.classList.remove('btn-stop');
-        startStopBtn.classList.add('btn-start');
-        lapBtn.textContent = 'Effacer';
-        renderLaps();
-        try { AuraKit.keepScreenAwake(false); } catch (_) {}
+    roleSelect.addEventListener('change',()=>{role=roleSelect.value;localStorage.setItem('chronoAuraRole',role);setRoleUI();});
+    document.getElementById('learnButton').addEventListener('click',startLearning);
+    document.getElementById('testSendButton').addEventListener('click',()=>sendNumber(17));
+    document.getElementById('closeSettings').addEventListener('click',closeSettings);
+
+    startStopBtn.addEventListener('click',()=>{
+      if(!isRunning){
+        isRunning=true;startTime=performance.now();receivedForced=null;enteredDigits=[];keySequence=[];setBadge(null);
+        startStopBtn.textContent='Arrêter';startStopBtn.classList.remove('btn-start');startStopBtn.classList.add('btn-stop');
+        lapBtn.disabled=false;lapBtn.textContent='Tour';renderLaps();animationFrameId=requestAnimationFrame(updateLoop);
+      }else{
+        elapsedBeforeStart+=performance.now()-startTime;isRunning=false;cancelAnimationFrame(animationFrameId);
+        // Le temps réel est conservé ; seuls les centièmes affichés sont remplacés à l’arrêt.
+        displayEl.textContent=formatTime(elapsedBeforeStart,receivedForced);
+        startStopBtn.textContent='Démarrer';startStopBtn.classList.remove('btn-stop');startStopBtn.classList.add('btn-start');
+        lapBtn.textContent='Effacer';renderLaps();
       }
-    }
-
-    function clearTimer() {
-      elapsedBeforeStart = 0;
-      lastLapTotalTime = 0;
-      laps = [];
-      forcedCentiseconds = null;
-      guestDigits = '';
-      guestNumberId = null;
-      displayEl.textContent = '00:00,00';
-      lapsListEl.innerHTML = '';
-      updateForcedBadge('··', false);
-      lapBtn.textContent = 'Tour';
-      lapBtn.disabled = true;
-    }
-
-    startStopBtn.addEventListener('click', startStop);
-    lapBtn.addEventListener('click', () => {
-      if (isRunning) {
-        const currentTotal = getCurrentElapsed();
-        laps.push({ number: laps.length + 1, duration: currentTotal - lastLapTotalTime });
-        lastLapTotalTime = currentTotal;
-        renderLaps();
-      } else clearTimer();
+    });
+    lapBtn.addEventListener('click',()=>{
+      if(isRunning){const current=getCurrentElapsed(),duration=current-lastLapTotalTime;laps.push({number:laps.length+1,duration});lastLapTotalTime=current;renderLaps();}
+      else{elapsedBeforeStart=0;lastLapTotalTime=0;laps=[];receivedForced=null;setBadge(null);displayEl.textContent='00:00,00';lapsListEl.innerHTML='';lapBtn.textContent='Tour';lapBtn.disabled=true;}
     });
 
-    function handleHostKey(code) {
-      hostPairBuffer.push(code);
-      if (hostPairBuffer.length > 2) hostPairBuffer.shift();
-      if (hostPairBuffer.length < 2) return;
-      const pair = hostPairBuffer.slice();
-      const digit = Object.keys(keyMap || {}).find(d => keyMap[d][0] === pair[0] && keyMap[d][1] === pair[1]);
-      if (digit === undefined) return; // keep the rolling pair: the next key may complete a valid sequence
-      hostPairBuffer = [];
-      hostDigits += digit;
-      if (hostDigits.length === 1) {
-        $('masterValue').textContent = digit + '·';
-        setMasterStatus('Premier chiffre détecté…');
-      } else {
-        const value = hostDigits.slice(-2);
-        const numberId = ++hostNumberId;
-        hostDigits = '';
-        $('masterValue').textContent = value;
-        setMasterStatus('Transmission du nombre…');
-        const digits = value.split('');
-        digits.forEach((d, index) => {
-          sendQueue = sendQueue.then(async () => {
-            if (!link || !link.connected) throw new Error('Téléphone du spectateur non connecté.');
-            const ok = await link.send('centiseconds-digit', { digit: d, index, numberId });
-            if (!ok) throw new Error('Transmission Bluetooth indisponible.');
-          }).catch(error => setMasterStatus(error.message, false));
-        });
-      }
-    }
-
-    document.addEventListener('keydown', (event) => {
-      if (event.repeat || event.isComposing) return;
-      if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
-      const code = event.code || event.key;
-      if (!code) return;
-      if (learning) {
-        event.preventDefault();
-        saveLearningPair(code);
-      } else if (isMaster && keyMap) {
-        event.preventDefault();
-        handleHostKey(code);
-      }
-    }, true);
-
-    $('restartLearning').addEventListener('click', beginLearning);
-    $('redoLearning').addEventListener('click', beginLearning);
-
-    async function initAura() {
-      try {
-        const env = await AuraKit.ready();
-        isMaster = !!env.browser;
-        link = AuraKit.link();
-        if (isMaster) {
-          document.body.classList.add('is-master');
-          $('masterConnection').textContent = 'Aura Browser · téléphone maître';
-          if (keyMap) showPerformance(); else beginLearning();
-          try { await AuraKit.orientation.lock('portrait'); } catch (_) {}
-          try { await AuraKit.keepScreenAwake(); } catch (_) {}
-        } else {
-          // App Clip guest: show the spectator's stopwatch only.
-          $('masterPanel').style.display = 'none';
-          try { await AuraKit.orientation.lock('portrait'); } catch (_) {}
-          try { await AuraKit.keepScreenAwake(); } catch (_) {}
-        }
-
-        link.on('status', (status, error) => {
-          if (isMaster) {
-            $('masterConnection').textContent = status === 'connected' ? 'Téléphone du spectateur connecté' :
-              status === 'waiting' || status === 'searching' ? 'Recherche du téléphone du spectateur…' :
-              status === 'error' ? 'Liaison : ' + (error?.message || 'erreur') : 'Liaison : ' + status;
-            $('masterConnection').classList.toggle('connected', status === 'connected');
-            $('masterLinkState').textContent = status === 'connected' ? 'Bluetooth · connecté' : 'Bluetooth · ' + status;
-            $('masterLinkState').classList.toggle('connected', status === 'connected');
-          }
-        });
-        link.on('connect', () => {
-          if (isMaster) $('masterConnection').textContent = 'Téléphone du spectateur connecté';
-        });
-
-        link.onMessage('centiseconds-digit', async (payload) => {
-          if (isMaster || !payload || !/^\d$/.test(String(payload.digit))) return;
-          const accepted = isRunning;
-          if (!accepted) {
-            await link.send('centiseconds-ack', { numberId: payload.numberId, accepted: false, reason: 'Le chronomètre doit déjà tourner.' });
-            return;
-          }
-          if (payload.index === 0) {
-            guestNumberId = payload.numberId;
-            guestDigits = String(payload.digit);
-            forcedCentiseconds = null;
-            updateForcedBadge(guestDigits + '·', true);
-          } else if (payload.index === 1 && payload.numberId === guestNumberId && guestDigits.length === 1) {
-            guestDigits += String(payload.digit);
-            forcedCentiseconds = Number(guestDigits);
-            updateForcedBadge(guestDigits, true);
-          } else {
-            await link.send('centiseconds-ack', { numberId: payload.numberId, accepted: false, reason: 'Séquence de chiffres incomplète.' });
-            return;
-          }
-          await link.send('centiseconds-ack', {
-            numberId: payload.numberId,
-            accepted: true,
-            complete: guestDigits.length === 2,
-            value: guestDigits
-          });
-          if (guestDigits.length === 2) AuraKit.haptics.tap('light');
-        });
-
-        link.onMessage('centiseconds-ack', (payload) => {
-          if (!isMaster || !payload) return;
-          if (!payload.accepted) {
-            setMasterStatus(payload.reason || 'Nombre non accepté', false);
-          } else if (payload.complete) {
-            setMasterStatus('Nombre ' + payload.value + ' reçu sur le chronomètre', true);
-          } else {
-            setMasterStatus('Premier chiffre reçu…');
-          }
-        });
-      } catch (error) {
-        if (isMaster) $('masterConnection').textContent = 'AuraKit indisponible : ' + error.message;
-      }
-    }
-
-    initAura();
-  })();
+    if(!role){role='performer';localStorage.setItem('chronoAuraRole',role);}
+    setRoleUI();initAura();
   </script>
 </body>
 </html>
